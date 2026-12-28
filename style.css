@@ -38,3 +38,15 @@ body{background:radial-gradient(ellipse at 85% 0%,var(--glow) 0,transparent 38%)
 .trainer-speed-label{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted)}
 .trainer-speed-label select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px}
 #trainerCanvas{display:block;width:100%;height:100%;min-height:270px}
+
+
+/* Entrenador combinado MP4 + GIF */
+.trainer-media-stage{height:340px;position:relative;overflow:hidden;border-radius:16px;border:1px solid var(--line);background:#17131d;display:grid;place-items:center}
+.trainer-video,.trainer-gif{width:100%;height:100%;object-fit:contain;background:#17131d}
+.trainer-media-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:28px;text-align:center;color:#fff;background:radial-gradient(ellipse at center,#3b2944,#17131d 72%)}
+.trainer-media-fallback p{max-width:310px;margin:0;color:#d6cbd9;font-size:12px;line-height:1.5}
+.fallback-icon{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--accent);font-size:22px}
+.trainer-coach-label{margin:5px 0 0;color:var(--accent2);font-size:11px;font-weight:700}
+.trainer-dialog{width:min(620px,calc(100% - 22px))}
+.trainer-stage-tag{z-index:2}
+@media(max-width:480px){.trainer-media-stage{height:270px}}

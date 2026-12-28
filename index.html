@@ -148,11 +148,19 @@
   </dialog>
 
   <dialog id="trainerDialog" class="dialog trainer-dialog">
-    <div class="dialog-head"><div><p class="eyebrow">GUÍA VISUAL 3D</p><h2 id="trainerExerciseName">Demostración</h2></div><button id="trainerClose" class="icon-button" aria-label="Cerrar">×</button></div>
-    <div class="trainer-stage"><canvas id="trainerCanvas" aria-label="Entrenador virtual animado en 3D"></canvas><span class="trainer-stage-tag">ZULYFIT · 3D</span></div>
+    <div class="dialog-head"><div><p class="eyebrow">ENTRENADOR VISUAL</p><h2 id="trainerExerciseName">Demostración</h2></div><button id="trainerClose" class="icon-button" aria-label="Cerrar">×</button></div>
+    <div class="trainer-media-stage">
+      <video id="trainerVideo" class="trainer-video" playsinline muted loop preload="metadata" aria-label="Demostración en video"></video>
+      <img id="trainerGif" class="trainer-gif hidden" alt="Vista animada del ejercicio">
+      <div id="trainerMediaFallback" class="trainer-media-fallback">
+        <span class="fallback-icon">▶</span>
+        <strong>Demostración en preparación</strong>
+        <p>Cuando agreguemos el MP4 y el GIF de este ejercicio, aparecerán aquí.</p>
+      </div>
+      <span class="trainer-stage-tag" id="trainerMediaTag">VIDEO · GIF</span>
+    </div>
     <div class="trainer-controls">
-      <div><strong id="trainerMotionLabel">Movimiento controlado</strong><p id="trainerExerciseTip" class="hint">Sigue el movimiento con calma.</p></div>
-      <div class="trainer-choices compact"><button type="button" class="trainer-choice" data-trainer-choice="female">♀ <small>Ella</small></button><button type="button" class="trainer-choice" data-trainer-choice="male">♂ <small>Él</small></button></div>
+      <div><strong id="trainerMotionLabel">Movimiento controlado</strong><p id="trainerExerciseTip" class="hint">Sigue el movimiento con calma.</p><p id="trainerCoachLabel" class="trainer-coach-label">Guía del ejercicio</p></div>
     </div>
     <div class="trainer-playback">
       <button type="button" class="button button-outline" id="trainerPause">Ⅱ Pausar</button>
@@ -161,10 +169,10 @@
         <select id="trainerSpeed"><option value=".65">Lenta</option><option value="1" selected>Normal</option><option value="1.35">Rápida</option></select>
       </label>
     </div>
-    <p class="trainer-disclaimer">Animación orientativa: adapta el rango a tu comodidad y detente si sientes dolor.</p>
+    <p class="trainer-disclaimer">La demostración es orientativa. Usa un rango cómodo y detente si aparece dolor.</p>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
-  <script type="module" src="trainer3d.js"></script>
+  <script src="trainer3d.js"></script>
 </body>
 </html>

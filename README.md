@@ -47,3 +47,21 @@ La demostración usa Three.js desde CDN; requiere conexión a internet y abrirse
 
 ### Actualizar desde una versión anterior
 Esta versión cambia la caché del service worker a zulyfit-v4 para evitar que el navegador conserve una copia antigua de trainer3d.js. Después de publicar, recarga la página; si sigue mostrando la versión anterior, cierra la pestaña instalada y vuelve a abrir GitHub Pages.
+
+
+## Entrenador visual combinado (MP4 + GIF)
+
+El antiguo entrenador 3D procedural se sustituyó por un reproductor HTML5 de video con GIF complementario. El reproductor incluye pausa/reproducción, reinicio y velocidad (0.65×, 1× y 1.35×).
+
+### Recursos iniciales
+
+Coloca los recursos propios o con licencia compatible en estas rutas:
+
+- `assets/exercises/squat/demonstration.mp4`
+- `assets/exercises/squat/preview.gif`
+- `assets/exercises/push-up/demonstration.mp4`
+- `assets/exercises/push-up/preview.gif`
+
+La primera demostración asignada es sentadilla (entrenadora) y la segunda flexión (entrenador). Los demás ejercicios muestran un aviso hasta que se agreguen sus recursos. Los videos deben estar codificados en MP4/H.264 para máxima compatibilidad con navegadores móviles. Mantén el mismo nombre de archivo para que el reproductor los encuentre automáticamente.
+
+Los recursos multimedia no se incluyen todavía: deben añadirse archivos de demostración propios o con permiso/licencia para su uso. El service worker guarda en caché las solicitudes GET que el navegador pueda almacenar, para facilitar visitas posteriores sin conexión.
