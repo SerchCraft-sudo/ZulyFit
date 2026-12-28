@@ -1,4 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('#trainerCanvas');
@@ -9,6 +10,11 @@ let selected = localStorage.getItem('zulyfit-trainer') || 'female';
 let scene, camera, renderer, rig, raf = 0, lastTime = 0, elapsed = 0;
 let currentMove = 'squat', paused = false, speed = 1;
 let joints = {};
+let human = null, humanMixer = null, humanBones = {}, humanLoadToken = 0;
+const humanUrls = {
+  female: 'https://characters.vinish.dev/h1-base-bodies/woman-slim.glb',
+  male: 'https://characters.vinish.dev/h1-base-bodies/man-slim.glb'
+};
 
 const mat = (color, roughness=.72, metalness=0) =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness });
@@ -96,7 +102,7 @@ function init() {
   const fill=new THREE.DirectionalLight(0xff9bd0,.8); fill.position.set(4,2,-3); scene.add(fill);
   const floor=new THREE.Mesh(new THREE.CircleGeometry(2.4,48),mat('#39283a'));
   floor.rotation.x=-Math.PI/2; floor.position.y=.015; scene.add(floor);
-  makeRig(); resize();
+  makeRig(); loadHumanModel(); resize();
   window.addEventListener('resize',resize);
   const observer = new ResizeObserver(resize); observer.observe(canvas);
   lastTime=performance.now(); loop(lastTime);
@@ -156,8 +162,90 @@ function loop(now) {
   raf=requestAnimationFrame(loop);
   const dt=Math.min((now-lastTime)/1000,.05); lastTime=now;
   if(!paused) elapsed += dt*speed;
-  if(rig) { pose(elapsed); rig.rotation.y=Math.sin(elapsed*.45)*.07; }
+  if(humanMixer && !paused) humanMixer.update(dt*speed);
+  if(human) { poseHuman(elapsed); human.rotation.y=Math.sin(elapsed*.25)*.035; }
+  else if(rig) { pose(elapsed); rig.rotation.y=Math.sin(elapsed*.45)*.07; }
   renderer.render(scene,camera);
+}
+function loadHumanModel() {
+  const token=++humanLoadToken;
+  const loader=new GLTFLoader();
+  loader.load(humanUrls[selected],gltf=>{
+    if(token!==humanLoadToken || !scene) return;
+    if(human) scene.remove(human);
+    if(rig) { scene.remove(rig); rig=null; }
+    human=gltf.scene;
+    human.scale.setScalar(1.42);
+    human.position.set(0,0,0);
+    human.rotation.y=0;
+    human.traverse(o=>{
+      if(o.isMesh) {
+        o.castShadow=true; o.receiveShadow=true;
+        if(o.material) { o.material.roughness=Math.max(.48,o.material.roughness??.7); }
+      }
+      if(o.isBone) humanBones[o.name.replace(/^mixamorig:?/,'').replace(/[^a-zA-Z0-9]/g,'').toLowerCase()]=o;
+    });
+    scene.add(human);
+    humanMixer=new THREE.AnimationMixer(human);
+    const idle=gltf.animations.find(a=>/idle/i.test(a.name));
+    if(idle) humanMixer.clipAction(idle).play();
+    // La pose base queda activa; los movimientos se articulan sobre el esqueleto.
+  },undefined,err=>{
+    console.warn('ZulyFit: no se pudo cargar el modelo 3D; se conserva el maniquí local.',err);
+  });
+}
+function bone(...names) {
+  for(const n of names) {
+    const key=n.toLowerCase().replace(/[^a-z0-9]/g,'');
+    if(humanBones[key]) return humanBones[key];
+  }
+  return null;
+}
+function poseHuman(t) {
+  if(!human) return;
+  const wave=Math.max(0,Math.sin(t*1.55));
+  const leftLeg=bone('LeftLeg'),rightLeg=bone('RightLeg');
+  const leftUp=bone('LeftUpLeg'),rightUp=bone('RightUpLeg');
+  const leftArm=bone('LeftArm'),rightArm=bone('RightArm');
+  const leftFore=bone('LeftForeArm'),rightFore=bone('RightForeArm');
+  const hips=bone('Hips'),spine=bone('Spine');
+  // Retira los offsets del ciclo anterior antes de aplicar la siguiente pose.
+  for(const b of [leftLeg,rightLeg,leftUp,rightUp,leftArm,rightArm,leftFore,rightFore,hips,spine]) if(b) b.rotation.set(0,0,0);
+  if(currentMove==='squat') {
+    const bend=wave*.85;
+    if(leftLeg) leftLeg.rotation.x=-bend;
+    if(rightLeg) rightLeg.rotation.x=-bend;
+    if(leftUp) leftUp.rotation.x=bend*.48;
+    if(rightUp) rightUp.rotation.x=bend*.48;
+    if(hips) hips.rotation.x=-bend*.12;
+    if(leftArm) leftArm.rotation.x=-.22;
+    if(rightArm) rightArm.rotation.x=-.22;
+  } else if(currentMove==='pushup') {
+    if(hips) hips.rotation.x=-.55;
+    if(spine) spine.rotation.x=.55;
+    if(leftArm) leftArm.rotation.x=-1.05;
+    if(rightArm) rightArm.rotation.x=-1.05;
+    if(leftFore) leftFore.rotation.x=-.35;
+    if(rightFore) rightFore.rotation.x=-.35;
+  } else if(currentMove==='lunge') {
+    const bend=wave*.65;
+    if(leftUp) leftUp.rotation.x=.35*bend;
+    if(rightUp) rightUp.rotation.x=-.22*bend;
+    if(leftLeg) leftLeg.rotation.x=-.65*bend;
+    if(rightLeg) rightLeg.rotation.x=-.12*bend;
+  } else if(currentMove==='raise') {
+    if(leftArm) leftArm.rotation.z=-wave*.9;
+    if(rightArm) rightArm.rotation.z=wave*.9;
+  } else if(currentMove==='curl') {
+    if(leftFore) leftFore.rotation.x=-wave*.95;
+    if(rightFore) rightFore.rotation.x=-wave*.95;
+  } else if(currentMove==='bridge') {
+    if(hips) hips.rotation.x=-wave*.65;
+    if(leftUp) leftUp.rotation.x=-.45;
+    if(rightUp) rightUp.rotation.x=-.45;
+    if(leftLeg) leftLeg.rotation.x=.9;
+    if(rightLeg) rightLeg.rotation.x=.9;
+  }
 }
 function moveFor(name='') {
   const n=name.toLowerCase();
@@ -191,7 +279,7 @@ function openDemo(name='Movimiento', detail='Sigue el movimiento con calma y den
 }
 function setTrainer(which) {
   selected=which; localStorage.setItem('zulyfit-trainer',which);
-  if(renderer && rig) { scene.remove(rig); makeRig(); }
+  if(renderer) { if(human) { scene.remove(human); human=null; humanMixer=null; humanBones={}; } if(rig) scene.remove(rig); rig=null; makeRig(); loadHumanModel(); }
   document.querySelectorAll('[data-trainer-choice]').forEach(b=>b.classList.toggle('selected',b.dataset.trainerChoice===which));
 }
 document.addEventListener('click',e=>{
